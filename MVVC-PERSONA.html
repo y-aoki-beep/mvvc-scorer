@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ペルソナ適合分析 — BLUESTOKE</title>
+<meta name="description" content="特定のペルソナに、あなたのMVVCがどう刺さるか。共感スコア・刺さる/刺さらないポイント・言い換え・心の声をAIが分析。">
+<link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@200;300;400;600;700;800&family=Noto+Sans+JP:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--black:#0a0a0a;--w:#fff;--g1:#111;--g2:#1c1c1c;--g3:#2e2e2e;--g4:#555;--g5:#888;--g6:#aaa;--g7:#ccc;--g8:#e8e8e8;--off:#f5f5f5;--en:'Oxanium',sans-serif;--ja:'Noto Sans JP',sans-serif}
+html{scroll-behavior:smooth}
+body{background:var(--black);color:var(--w);font-family:var(--ja);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+
+nav{position:fixed;top:0;left:0;right:0;z-index:300;height:60px;display:flex;align-items:center;justify-content:space-between;padding:0 60px;background:rgba(10,10,10,.92);backdrop-filter:blur(16px);border-bottom:1px solid var(--g2)}
+.n-logo{font-family:var(--en);font-size:13px;font-weight:800;letter-spacing:4px;color:var(--w);text-decoration:none}
+.n-right{display:flex;align-items:center;gap:24px}
+.n-link{font-family:var(--en);font-size:10px;font-weight:600;letter-spacing:2px;color:var(--g5);text-decoration:none;transition:color .2s;cursor:pointer;background:none;border:none;white-space:nowrap}
+.n-link:hover{color:var(--w)}
+.n-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--g4);margin-left:6px;vertical-align:middle}
+.n-dot.on{background:#4ade80}
+.n-btn{font-family:var(--en);font-size:10px;font-weight:700;letter-spacing:2px;border:1px solid var(--g3);color:var(--w);background:transparent;padding:9px 22px;cursor:pointer;transition:all .2s;text-decoration:none}
+.n-btn:hover{background:var(--w);color:var(--black)}
+
+.wrap{max-width:1080px;margin:0 auto;padding:0 60px}
+.hd{padding:120px 0 50px}
+.ey{font-family:var(--en);font-size:9px;font-weight:700;letter-spacing:5px;color:var(--g4);margin-bottom:14px}
+.hd-h{font-family:var(--ja);font-size:clamp(30px,5vw,60px);font-weight:900;line-height:1.15;letter-spacing:-1px;margin-bottom:18px}
+.hd-p{font-size:14px;font-weight:300;color:var(--g6);line-height:1.9;max-width:600px}
+.hd-p b{color:var(--w);font-weight:500}
+
+.block{margin-bottom:2px;background:var(--g1);border:1px solid var(--g2)}
+.block-h{padding:18px 26px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;border-bottom:1px solid var(--g2)}
+.block-h .t{font-family:var(--en);font-size:10px;font-weight:700;letter-spacing:2px;color:var(--g6)}
+.block-h .t .jp{font-family:var(--ja);font-size:12px;color:var(--g5);margin-left:10px;font-weight:400}
+.block-h .ch{font-family:var(--en);font-size:12px;color:var(--g5)}
+.block-b{padding:24px 26px}
+.mvvc-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.mv-f label{display:block;font-family:var(--en);font-size:8px;font-weight:700;letter-spacing:3px;color:var(--g5);margin-bottom:6px}
+.mv-f textarea{width:100%;border:1px solid var(--g3);background:var(--g2);padding:10px 12px;font-size:12px;font-family:var(--ja);color:var(--w);outline:none;resize:vertical;min-height:54px;line-height:1.7;transition:border-color .2s}
+.mv-f textarea:focus{border-color:var(--g5)}
+.mvvc-note{font-size:11px;color:var(--g5);margin-top:14px;line-height:1.7}
+.mvvc-note a{color:var(--g6)}
+
+/* persona builder */
+.presets{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+.preset{font-family:var(--ja);font-size:12px;color:var(--g6);border:1px solid var(--g3);background:transparent;padding:9px 16px;cursor:pointer;transition:all .15s}
+.preset:hover,.preset.on{background:var(--w);color:var(--black);border-color:var(--w)}
+.pf-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pf-f{margin-bottom:0}
+.pf-f.full{grid-column:1/-1}
+.pf-f label{display:block;font-family:var(--en);font-size:8px;font-weight:700;letter-spacing:2px;color:var(--g5);margin-bottom:6px}
+.pf-f label .jp{font-family:var(--ja);font-weight:400;color:var(--g6);margin-left:6px}
+.pf-f input,.pf-f textarea{width:100%;border:1px solid var(--g3);background:var(--g2);padding:10px 12px;font-size:13px;font-family:var(--ja);color:var(--w);outline:none;transition:border-color .2s;line-height:1.7}
+.pf-f input:focus,.pf-f textarea:focus{border-color:var(--g5)}
+.pf-f textarea{resize:vertical;min-height:60px}
+.run{margin-top:24px;width:100%;background:var(--w);color:var(--black);border:none;padding:16px;font-family:var(--en);font-size:11px;font-weight:700;letter-spacing:3px;cursor:pointer;transition:background .2s}
+.run:hover{background:var(--g8)}
+.run:disabled{background:var(--g4);color:var(--g2);cursor:wait}
+
+/* gate */
+.gate{border:1px dashed var(--g3);padding:40px;text-align:center;margin:30px 0}
+.gate-h{font-size:17px;font-weight:700;margin-bottom:10px}
+.gate-d{font-size:12px;color:var(--g5);line-height:1.9;max-width:460px;margin:0 auto 22px}
+.gate-b{font-family:var(--en);font-size:10px;font-weight:700;letter-spacing:2px;background:var(--w);color:var(--black);border:none;padding:12px 24px;cursor:pointer}
+
+/* results */
+.res{display:none;margin-top:40px}
+.res.show{display:block}
+.res-status{font-size:13px;color:var(--g5);padding:20px 0}
+.emp{display:grid;grid-template-columns:240px 1fr;gap:40px;align-items:center;border:1px solid var(--g2);background:var(--g1);padding:34px;margin-bottom:2px}
+.emp-num{font-family:var(--en);font-size:80px;font-weight:800;line-height:1;text-align:center}
+.emp-lab{font-family:var(--en);font-size:9px;letter-spacing:2px;color:var(--g4);text-align:center;margin-top:8px}
+.emp-bar{height:3px;background:var(--g2);margin-top:16px;overflow:hidden}
+.emp-fill{height:3px;background:#fff;transition:width 1s ease}
+.emp-sum{font-size:14px;color:var(--g6);line-height:1.95}
+.emp-sum .who{font-family:var(--en);font-size:9px;letter-spacing:2px;color:var(--g4);display:block;margin-bottom:10px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:var(--g2);margin-bottom:2px}
+.col{background:var(--g1);padding:26px}
+.col-h{font-family:var(--en);font-size:9px;font-weight:700;letter-spacing:2px;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.col-h .jp{font-family:var(--ja);font-size:12px;color:var(--g5);font-weight:400}
+.col.good .col-h{color:#fff}.col.bad .col-h{color:var(--g6)}
+.col ul{list-style:none}
+.col li{font-size:13px;color:var(--g6);line-height:1.7;padding:9px 0 9px 16px;position:relative;border-bottom:1px solid var(--g2)}
+.col li:last-child{border-bottom:none}
+.col li::before{content:'';position:absolute;left:0;top:15px;width:6px;height:6px;border-radius:50%;background:var(--g4)}
+.col.good li::before{background:#fff}
+/* inner voice */
+.voice{border:1px solid var(--g2);background:var(--g1);padding:40px;margin-bottom:2px;text-align:center}
+.voice-l{font-family:var(--en);font-size:9px;letter-spacing:3px;color:var(--g4);margin-bottom:18px}
+.voice-q{font-size:clamp(18px,2.6vw,26px);font-weight:300;line-height:1.7;color:var(--w);font-style:italic;max-width:760px;margin:0 auto}
+.voice-q::before{content:'“';color:var(--g4)}.voice-q::after{content:'”';color:var(--g4)}
+/* rewrites */
+.rw{border:1px solid var(--g2);background:var(--g1);padding:26px;margin-bottom:2px}
+.rw-l{font-family:var(--en);font-size:9px;letter-spacing:2px;color:var(--g4);margin-bottom:18px}
+.rw-card{border-top:1px solid var(--g2);padding:18px 0}
+.rw-card:first-of-type{border-top:none}
+.rw-el{font-family:var(--en);font-size:8px;font-weight:700;letter-spacing:2px;color:var(--g5);margin-bottom:8px}
+.rw-from{font-size:12px;color:var(--g5);line-height:1.7;text-decoration:line-through;text-decoration-color:var(--g4)}
+.rw-to{font-size:14px;color:var(--w);line-height:1.7;margin-top:6px;font-weight:500}
+.rw-why{font-size:11px;color:var(--g5);line-height:1.6;margin-top:6px}
+/* save / lineup */
+.save-row{display:flex;gap:10px;flex-wrap:wrap;margin:24px 0}
+.save-b{font-family:var(--en);font-size:9px;font-weight:700;letter-spacing:1px;background:transparent;color:var(--w);border:1px solid var(--g4);padding:11px 18px;cursor:pointer;transition:all .2s}
+.save-b:hover{background:var(--w);color:var(--black)}
+.lineup{margin-top:30px}
+.lineup-h{font-family:var(--en);font-size:9px;letter-spacing:3px;color:var(--g4);margin-bottom:14px}
+.lu-grid{display:flex;gap:2px;flex-wrap:wrap;background:var(--g2)}
+.lu{flex:1;min-width:150px;background:var(--g1);padding:20px 18px}
+.lu-n{font-family:var(--en);font-size:30px;font-weight:800;line-height:1}
+.lu-l{font-size:12px;color:var(--w);font-weight:700;margin-top:8px}
+.lu-d{font-size:11px;color:var(--g5);line-height:1.6;margin-top:4px}
+
+/* CTA */
+.cta{background:var(--off);color:var(--black);padding:70px 60px;text-align:center;margin-top:60px}
+.cta-h{font-family:var(--ja);font-size:clamp(22px,3.4vw,38px);font-weight:900;letter-spacing:-1px;margin-bottom:14px}
+.cta-p{font-size:13px;color:var(--g5);line-height:1.9;margin-bottom:32px;max-width:520px;margin-left:auto;margin-right:auto}
+.cta-b{background:var(--black);color:var(--w);border:none;padding:16px 40px;font-family:var(--en);font-size:10px;font-weight:700;letter-spacing:3px;cursor:pointer;text-decoration:none;display:inline-block;transition:background .2s}
+.cta-b:hover{background:var(--g3)}
+footer{background:var(--g1);border-top:1px solid var(--g2);padding:30px 60px}
+.ft{max-width:1080px;margin:0 auto;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ft-logo{font-family:var(--en);font-size:11px;font-weight:700;letter-spacing:4px;color:var(--g4)}
+.ft-note{font-size:11px;color:var(--g3);line-height:1.7}
+
+/* MODAL */
+.modal{position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.8);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:24px}
+.modal.on{display:flex}
+.modal-box{background:var(--g1);border:1px solid var(--g3);max-width:480px;width:100%;padding:32px}
+.modal-h{font-family:var(--en);font-size:13px;font-weight:800;letter-spacing:2px;margin-bottom:6px}
+.modal-d{font-size:12px;color:var(--g5);line-height:1.9;margin-bottom:20px}
+.modal-f{margin-bottom:14px}
+.modal-f label{display:block;font-family:var(--en);font-size:8px;font-weight:700;letter-spacing:3px;color:var(--g5);margin-bottom:6px}
+.modal-f input,.modal-f select{width:100%;border:1px solid var(--g3);background:var(--g2);padding:11px 12px;font-size:12px;font-family:var(--en);color:var(--w);outline:none}
+.modal-warn{font-size:10px;color:var(--g4);line-height:1.8;margin:14px 0;padding:10px 12px;border-left:2px solid var(--g3)}
+.modal-row{display:flex;gap:10px;margin-top:8px}
+.modal-row button{flex:1;border:none;padding:12px;font-family:var(--en);font-size:10px;font-weight:700;letter-spacing:2px;cursor:pointer}
+.m-save{background:var(--w);color:var(--black)}.m-cancel{background:transparent;color:var(--g5);border:1px solid var(--g3)!important}
+
+@media(max-width:880px){
+  nav,.wrap,.cta,footer{padding-left:24px;padding-right:24px}
+  .mvvc-grid,.pf-grid,.emp,.cols{grid-template-columns:1fr}
+  .emp{gap:24px}
+}
+@media(max-width:600px){
+  nav,.wrap,.cta,footer{padding-left:18px;padding-right:18px}
+  nav{padding-left:16px;padding-right:16px}
+  .n-logo{font-size:11px;letter-spacing:2px}
+  .n-right{gap:13px}
+  .n-link{font-size:9px;letter-spacing:1px}
+  .n-btn{padding:8px 12px;font-size:9px;letter-spacing:1px}
+  .hd{padding:96px 0 40px}
+  .emp-num{font-size:64px}
+  .uniq-num{font-size:60px}
+}
+@media(max-width:480px){
+  .n-link[href="MVVC-SCORER.html"]{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- MODAL -->
+<div class="modal" id="key-modal">
+  <div class="modal-box">
+    <div class="modal-h">AI ENGINE — CLAUDE API</div>
+    <div class="modal-d">ペルソナ適合分析はAIを使用します。キーは<b style="color:#fff">このブラウザのlocalStorageにのみ</b>保存され、外部に送信・保存されません。</div>
+    <div class="modal-f"><label>ANTHROPIC API KEY</label><input type="password" id="key-input" placeholder="sk-ant-..." autocomplete="off"></div>
+    <div class="modal-f"><label>MODEL</label><select id="model-input">
+      <option value="claude-opus-4-8">claude-opus-4-8（最高精度・推奨）</option>
+      <option value="claude-sonnet-4-6">claude-sonnet-4-6（速い・安い）</option>
+      <option value="claude-haiku-4-5">claude-haiku-4-5（最速）</option>
+    </select></div>
+    <div class="modal-warn">キーは <b style="color:#888">console.anthropic.com</b> で発行できます。診断ツール側で設定済みなら共有されます。</div>
+    <div class="modal-row"><button class="m-cancel" onclick="closeKeyModal()">キャンセル</button><button class="m-save" onclick="saveKey()">保存する</button></div>
+  </div>
+</div>
+
+<nav>
+  <a class="n-logo" href="MVVC-SCORER.html">BLUESTOKE</a>
+  <div class="n-right">
+    <button class="n-link" onclick="openKeyModal()">AI KEY<span class="n-dot" id="key-dot"></span></button>
+    <a class="n-link" href="MVVC-SCORER.html">← 診断ツールへ</a>
+    <a class="n-btn" href="#" id="nav-cta" target="_blank">CONTACT</a>
+  </div>
+</nav>
+
+<div class="wrap">
+  <div class="hd">
+    <div class="ey">PERSONA FIT ANALYSIS</div>
+    <h1 class="hd-h">その人に、<br>この理念は刺さるか。</h1>
+    <p class="hd-p">採用候補者・見込み客・既存社員 —— 特定のペルソナを設定すると、あなたのMVVCがどう響くかを<b>共感スコア・刺さる/刺さらないポイント・言い換え・「心の声」</b>でAIが分析します。</p>
+  </div>
+
+  <!-- MVVC -->
+  <div class="block">
+    <div class="block-h" onclick="togBlock('mvvc')"><span class="t">MVVC<span class="jp">分析対象の理念</span></span><span class="ch" id="ch-mvvc">▾</span></div>
+    <div class="block-b" id="b-mvvc">
+      <div class="mvvc-grid">
+        <div class="mv-f"><label>IDENTITY</label><textarea id="m-identity" rows="2"></textarea></div>
+        <div class="mv-f"><label>MISSION</label><textarea id="m-mission" rows="2"></textarea></div>
+        <div class="mv-f"><label>VISION</label><textarea id="m-vision" rows="2"></textarea></div>
+        <div class="mv-f"><label>VALUES</label><textarea id="m-values" rows="2"></textarea></div>
+        <div class="mv-f"><label>CONCEPT</label><textarea id="m-concept" rows="2"></textarea></div>
+      </div>
+      <div class="mvvc-note" id="mvvc-note"></div>
+    </div>
+  </div>
+
+  <!-- PERSONA -->
+  <div class="block">
+    <div class="block-h" onclick="togBlock('persona')"><span class="t">PERSONA<span class="jp">分析するペルソナ</span></span><span class="ch" id="ch-persona">▾</span></div>
+    <div class="block-b" id="b-persona">
+      <div class="presets" id="presets">
+        <button class="preset" data-p="recruit">採用候補者</button>
+        <button class="preset" data-p="client">見込み客</button>
+        <button class="preset" data-p="employee">既存社員</button>
+        <button class="preset" data-p="custom">カスタム</button>
+      </div>
+      <div class="pf-grid">
+        <div class="pf-f"><label>LABEL<span class="jp">呼び名</span></label><input id="p-label" placeholder="例：転職検討中のエンジニア"></div>
+        <div class="pf-f"><label>AGE<span class="jp">年齢</span></label><input id="p-age" placeholder="例：28"></div>
+        <div class="pf-f"><label>ROLE<span class="jp">職種・立場</span></label><input id="p-role" placeholder="例：中途・Webエンジニア"></div>
+        <div class="pf-f"><label>VALUES<span class="jp">大事にしている価値観</span></label><input id="p-values" placeholder="例：成長と裁量"></div>
+        <div class="pf-f full"><label>PAIN<span class="jp">悩み・不安・満たされないこと</span></label><textarea id="p-pain" rows="2" placeholder="例：今の会社で成長が頭打ち。本当にやりたいことが見えない"></textarea></div>
+        <div class="pf-f full"><label>FREE<span class="jp">その他・補足（自由記述）</span></label><textarea id="p-free" rows="2" placeholder="例：SNSでの発信に敏感。会社の「らしさ」を重視する"></textarea></div>
+      </div>
+      <button class="run" id="run-btn" onclick="runAnalysis()">このペルソナで分析する →</button>
+    </div>
+  </div>
+
+  <!-- GATE -->
+  <div class="gate" id="gate" style="display:none">
+    <div class="gate-h">🔒 ペルソナ分析はAIキーで開放されます</div>
+    <div class="gate-d">Claude APIを使用します。診断ツールでキー設定済みなら自動で共有されます。未設定の場合は下から設定するか、BLUESTOKEとの商談でフル分析をご覧ください。</div>
+    <button class="gate-b" onclick="openKeyModal()">AIキーを設定する</button>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="res" id="res"></div>
+</div>
+
+<section class="cta">
+  <h2 class="cta-h">理念を、その人に届く言葉に。</h2>
+  <p class="cta-p">ペルソナ別の刺さり方を起点に、採用メッセージ・営業トーク・社内浸透の言葉まで設計します。BLUESTOKEが伴走します。</p>
+  <a class="cta-b" href="#" id="cta-btn" target="_blank">無料相談を予約する →</a>
+</section>
+
+<footer><div class="ft"><div class="ft-logo">BLUESTOKE</div><div class="ft-note">© 2025 BLUESTOKE Inc.　|　Method licensed with 江上隆夫『THE VISION』</div></div></footer>
+
+<script>
+const MAIL='mailto:y-aoki@blue-stoke.com';
+let savedPersonas=[];
+
+/* presets */
+const PRESETS={
+  recruit:{label:'転職検討中のエンジニア',age:'28',role:'中途・Webエンジニア',values:'成長と裁量',pain:'今の会社で成長が頭打ち。本当にやりたいことが見えない',free:'技術ブログや採用ページの「らしさ」をよく見る。給与より共感を重視'},
+  client:{label:'中小企業の経営者',age:'48',role:'従業員50名・製造業の社長',values:'堅実・信頼・現場主義',pain:'理念を作ったが現場に浸透しない。組織がバラバラで離職も多い',free:'抽象的なコンサルには懐疑的。具体と実績を重んじる'},
+  employee:{label:'入社4年目の中堅社員',age:'32',role:'現場リーダー',values:'貢献実感・チーム',pain:'日々の業務に追われ、会社の方向性を見失いがち。やりがいが薄れてきた',free:'評価や昇給より「何のために働くか」に納得したい'},
+  custom:{label:'',age:'',role:'',values:'',pain:'',free:''}
+};
+function setPreset(p){
+  document.querySelectorAll('.preset').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
+  const d=PRESETS[p];
+  setv('p-label',d.label);setv('p-age',d.age);setv('p-role',d.role);setv('p-values',d.values);setv('p-pain',d.pain);setv('p-free',d.free);
+}
+function setv(id,v){document.getElementById(id).value=v;}
+function gv(id){return document.getElementById(id).value.trim();}
+
+/* init */
+window.addEventListener('DOMContentLoaded',()=>{
+  document.querySelectorAll('.preset').forEach(b=>b.onclick=()=>setPreset(b.dataset.p));
+  // carry MVVC from scorer
+  let inp=null;try{inp=JSON.parse(localStorage.getItem('mvvc_inputs')||'null');}catch(e){}
+  const note=document.getElementById('mvvc-note');
+  if(inp&&Object.values(inp).some(v=>v&&v.length>1)){
+    setv('m-identity',inp.identity||'');setv('m-mission',inp.mission||'');setv('m-vision',inp.vision||'');setv('m-values',inp.values||'');setv('m-concept',inp.concept||'');
+    note.innerHTML='✓ 診断ツールで分析したMVVCを引き継ぎました。編集も可能です。';
+  }else{
+    note.innerHTML='MVVCが未入力です。直接入力するか、<a href="MVVC-SCORER.html">診断ツール</a>で先に分析すると自動で引き継がれます。';
+  }
+  setPreset('recruit');
+  refreshKeyUI();refreshCTA();
+});
+
+function togBlock(k){
+  const b=document.getElementById('b-'+k),ch=document.getElementById('ch-'+k);
+  const open=b.style.display!=='none';
+  b.style.display=open?'none':'block';ch.textContent=open?'▸':'▾';
+}
+
+/* key */
+function openKeyModal(){document.getElementById('key-input').value=localStorage.getItem('mvvc_api_key')||'';document.getElementById('model-input').value=localStorage.getItem('mvvc_model')||'claude-opus-4-8';document.getElementById('key-modal').classList.add('on');}
+function closeKeyModal(){document.getElementById('key-modal').classList.remove('on');}
+function saveKey(){const k=document.getElementById('key-input').value.trim(),m=document.getElementById('model-input').value;if(k)localStorage.setItem('mvvc_api_key',k);else localStorage.removeItem('mvvc_api_key');localStorage.setItem('mvvc_model',m);closeKeyModal();refreshKeyUI();}
+function hasKey(){return !!localStorage.getItem('mvvc_api_key');}
+function refreshKeyUI(){
+  const on=hasKey();
+  document.getElementById('key-dot').classList.toggle('on',on);
+  document.getElementById('gate').style.display=on?'none':'block';
+  document.getElementById('run-btn').style.display=on?'block':'none';
+}
+
+/* CTA */
+function refreshCTA(){
+  const href=MAIL+'?subject='+encodeURIComponent('ペルソナ適合分析について相談したい');
+  ['nav-cta','cta-btn'].forEach(id=>{const e=document.getElementById(id);if(e)e.href=href;});
+}
+
+/* analysis */
+function mvvcText(){
+  return `IDENTITY:${gv('m-identity')}\nMISSION:${gv('m-mission')}\nVISION:${gv('m-vision')}\nVALUES:${gv('m-values')}\nCONCEPT:${gv('m-concept')}`;
+}
+function personaText(){
+  return `呼び名:${gv('p-label')}\n年齢:${gv('p-age')}\n職種・立場:${gv('p-role')}\n大事にする価値観:${gv('p-values')}\n悩み・不安:${gv('p-pain')}\n補足:${gv('p-free')}`;
+}
+async function runAnalysis(){
+  if(!gv('m-mission')&&!gv('m-vision')&&!gv('m-identity')&&!gv('m-values')&&!gv('m-concept')){alert('MVVCを1つ以上入力してください');return;}
+  if(!gv('p-pain')&&!gv('p-role')&&!gv('p-label')){alert('ペルソナを設定してください（プリセットでもOK）');return;}
+  const btn=document.getElementById('run-btn');btn.disabled=true;btn.textContent='分析中…';
+  const res=document.getElementById('res');res.classList.add('show');
+  res.innerHTML='<div class="res-status">AIがペルソナの視点でMVVCを読み込み、共感度・刺さり方・言い換えを分析しています…</div>';
+  const sys='あなたはBLUESTOKEのブランド戦略家。『THE VISION』(江上隆夫)のメソッドに基づき、企業理念(MVVC)が特定のペルソナにどう響くかを、そのペルソナの一人称の視点まで降りて分析する。忖度せず、刺さる点も刺さらない点も率直に。';
+  const user=`次のMVVCが、次のペルソナにどう刺さるかを分析してください。\n\n【MVVC】\n${mvvcText()}\n\n【ペルソナ】\n${personaText()}\n\n出力は必ず次のJSONのみ（前後に文章を付けない）：\n{"empathy":0-100の整数,"summary":"総評を80字以内","resonates":["刺さるポイント(3-4個)"],"dissonates":["刺さらない・ノイズ・響かない点(2-3個)"],"rewrites":[{"element":"VALUES等","from":"現状の言葉","to":"このペルソナに刺さる言い換え","why":"理由を25字以内"}],"innerVoice":"このペルソナがこのMVVCを読んだ時の心の声。一人称のリアルなセリフで80字程度"}`;
+  try{
+    const out=await callClaude(sys,user,2200);
+    renderRes(parseJSONLoose(out));
+  }catch(e){res.innerHTML=`<div class="res-status">分析に失敗しました：${esc(e.message)}</div>`;}
+  btn.disabled=false;btn.textContent='このペルソナで分析する →';
+}
+
+let lastResult=null;
+function renderRes(d){
+  lastResult={label:gv('p-label')||'ペルソナ',empathy:Math.max(0,Math.min(100,Math.round(d.empathy||0))),summary:d.summary||''};
+  const e=lastResult.empathy;
+  const li=arr=>(arr||[]).map(x=>`<li>${esc(x)}</li>`).join('')||'<li style="color:#555">—</li>';
+  const rw=(d.rewrites||[]).map(r=>`<div class="rw-card"><div class="rw-el">${esc(r.element||'')}</div><div class="rw-from">${esc(r.from||'')}</div><div class="rw-to">${esc(r.to||'')}</div><div class="rw-why">${esc(r.why||'')}</div></div>`).join('')||'<div class="rw-card" style="color:#888">言い換え提案はありませんでした</div>';
+  document.getElementById('res').innerHTML=`
+    <div class="emp">
+      <div><div class="emp-num">${e}</div><div class="emp-lab">EMPATHY SCORE</div><div class="emp-bar"><div class="emp-fill" style="width:0"></div></div></div>
+      <div class="emp-sum"><span class="who">${esc(lastResult.label)}・${esc(gv('p-age'))}歳・${esc(gv('p-role'))}</span>${esc(d.summary||'')}</div>
+    </div>
+    <div class="cols">
+      <div class="col good"><div class="col-h">RESONATES<span class="jp">刺さるポイント</span></div><ul>${li(d.resonates)}</ul></div>
+      <div class="col bad"><div class="col-h">DISSONATES<span class="jp">刺さらない・ノイズ</span></div><ul>${li(d.dissonates)}</ul></div>
+    </div>
+    <div class="voice"><div class="voice-l">INNER VOICE — このペルソナの心の声</div><div class="voice-q">${esc(d.innerVoice||'')}</div></div>
+    <div class="rw"><div class="rw-l">REWRITES — このペルソナに刺さる言い換え</div>${rw}</div>
+    <div class="save-row"><button class="save-b" onclick="savePersona()">この結果を保存して並べる</button></div>
+    <div class="lineup" id="lineup" style="display:none"><div class="lineup-h">SAVED — ペルソナ別 共感スコア比較</div><div class="lu-grid" id="lu-grid"></div></div>`;
+  setTimeout(()=>{const f=document.querySelector('.emp-fill');if(f)f.style.width=e+'%';},120);
+  document.getElementById('res').scrollIntoView({behavior:'smooth',block:'start'});
+  renderLineup();
+}
+function savePersona(){
+  if(!lastResult)return;
+  savedPersonas.push({...lastResult});
+  renderLineup();
+  document.getElementById('lineup').scrollIntoView({behavior:'smooth',block:'center'});
+}
+function renderLineup(){
+  if(!savedPersonas.length)return;
+  const lu=document.getElementById('lineup');if(!lu)return;
+  lu.style.display='block';
+  document.getElementById('lu-grid').innerHTML=savedPersonas.map(p=>`<div class="lu"><div class="lu-n">${p.empathy}</div><div class="lu-l">${esc(p.label)}</div><div class="lu-d">${esc(p.summary).slice(0,48)}…</div></div>`).join('');
+}
+
+/* Claude API */
+async function callClaude(system,user,maxTokens){
+  const key=localStorage.getItem('mvvc_api_key');
+  if(!key)throw new Error('AIキーが未設定です');
+  const model=localStorage.getItem('mvvc_model')||'claude-opus-4-8';
+  const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),45000);
+  try{
+    const r=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model,max_tokens:maxTokens||1800,system,messages:[{role:'user',content:user}]}),
+      signal:ctrl.signal
+    });
+    if(!r.ok){let m='API '+r.status;try{const j=await r.json();if(j.error&&j.error.message)m+=' — '+j.error.message;}catch(e){}throw new Error(m);}
+    const data=await r.json();
+    return (data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('');
+  }finally{clearTimeout(timer);}
+}
+function parseJSONLoose(txt){let s=txt.trim().replace(/^```(json)?/i,'').replace(/```$/,'').trim();const m=s.match(/[\[{][\s\S]*[\]}]/);if(!m)throw new Error('JSONが返りませんでした');return JSON.parse(m[0]);}
+function esc(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+</script>
+</body>
+</html>
